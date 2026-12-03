@@ -6,9 +6,9 @@ import (
 	"github.com/antonybholmes/go-gex"
 	"github.com/antonybholmes/go-gex/gexdb"
 	"github.com/antonybholmes/go-sys/log"
+	"github.com/antonybholmes/go-users/middleware"
+	"github.com/antonybholmes/go-users/token"
 	"github.com/antonybholmes/go-web"
-	"github.com/antonybholmes/go-web/auth/token"
-	"github.com/antonybholmes/go-web/middleware"
 	"github.com/gin-gonic/gin"
 )
 
