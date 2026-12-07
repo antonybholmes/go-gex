@@ -25,7 +25,7 @@ type (
 		Refseq     string `json:"refseq,omitempty"`
 		Ncbi       string `json:"ncbi,omitempty"`
 		Source     string `json:"source,omitempty"` // e.g. HUGO or MGI
-		db.IdEntity
+		db.IDEntity
 	}
 
 	Probe struct {
@@ -436,8 +436,8 @@ func (gdb *GexDB) Genomes() ([]*db.Entity, error) {
 		var genome db.Entity
 
 		err := rows.Scan(
-			&genome.Id,
-			&genome.PublicId,
+			&genome.ID,
+			&genome.PublicID,
 			&genome.Name)
 
 		if err != nil {
@@ -470,8 +470,8 @@ func (gdb *GexDB) Technologies() ([]*db.Entity, error) {
 		var technology db.Entity
 
 		err := rows.Scan(
-			&technology.Id,
-			&technology.PublicId,
+			&technology.ID,
+			&technology.PublicID,
 			&technology.Name)
 
 		if err != nil {
@@ -607,19 +607,19 @@ func (gdb *GexDB) Datasets(genome string,
 		//dataset.Samples = make([]*Sample, 0, 10)
 
 		err := rows.Scan(
-			&dataset.Id,
-			&dataset.PublicId,
+			&dataset.ID,
+			&dataset.PublicID,
 			&dataset.Name,
 			&dataset.Platform,
 			&dataset.Institution,
-			&genome.Id,
-			&genome.PublicId,
+			&genome.ID,
+			&genome.PublicID,
 			&genome.Name,
-			&technology.Id,
-			&technology.PublicId,
+			&technology.ID,
+			&technology.PublicID,
 			&technology.Name,
-			&sample.Id,
-			&sample.PublicId,
+			&sample.ID,
+			&sample.PublicID,
 			&sample.Name,
 			&metadata.Name,
 			&metadata.Value,
@@ -629,7 +629,7 @@ func (gdb *GexDB) Datasets(genome string,
 			return nil, err
 		}
 
-		if currentDataset == nil || currentDataset.Id != dataset.Id {
+		if currentDataset == nil || currentDataset.ID != dataset.ID {
 			currentDataset = &dataset
 			currentDataset.Genome = &genome
 			currentDataset.Technology = &technology
@@ -638,7 +638,7 @@ func (gdb *GexDB) Datasets(genome string,
 			datasets = append(datasets, &dataset)
 		}
 
-		if currentSample == nil || currentSample.Id != sample.Id {
+		if currentSample == nil || currentSample.ID != sample.ID {
 			currentSample = &sample
 			currentSample.Metadata = make([]*NamedValue, 0, 20)
 			currentDataset.Samples = append(currentDataset.Samples, currentSample)
@@ -657,12 +657,12 @@ func (gdb *GexDB) Datasets(genome string,
 			return nil, err
 		}
 
-		rows, err = gdb.db.Query(ExprTypesSQL, sql.Named("id", dataset.Id))
+		rows, err = gdb.db.Query(ExprTypesSQL, sql.Named("id", dataset.ID))
 
 		for rows.Next() {
 			var exprType db.Entity
 
-			err := rows.Scan(&exprType.Id, &exprType.PublicId, &exprType.Name)
+			err := rows.Scan(&exprType.ID, &exprType.PublicID, &exprType.Name)
 
 			if err != nil {
 				return nil, err
@@ -688,8 +688,8 @@ func (gdb *GexDB) BasicDataset(datasetId string, permissions []string, isAdmin b
 	var ret db.Entity
 
 	err = gdb.db.QueryRow(query, namedArgs...).Scan(
-		&ret.Id,
-		&ret.PublicId,
+		&ret.ID,
+		&ret.PublicID,
 		&ret.Name)
 
 	if err != nil {
@@ -715,8 +715,8 @@ func (gdb *GexDB) Metadata() ([]*NamedValue, error) {
 		var m NamedValue
 
 		err := rows.Scan(
-			&m.Id,
-			&m.PublicId,
+			&m.ID,
+			&m.PublicID,
 			&m.Name,
 			&m.Value,
 			&m.Color)
@@ -752,7 +752,7 @@ func (gdb *GexDB) Samples() ([]*Sample, error) {
 		var sample Sample
 
 		err := rows.Scan(
-			&sample.Id,
+			&sample.ID,
 			&sample.Name)
 
 		if err != nil {
@@ -767,7 +767,7 @@ func (gdb *GexDB) Samples() ([]*Sample, error) {
 		sample.Metadata = make([]*NamedValue, 0, 10)
 
 		samples = append(samples, &sample)
-		sampleMap[sample.Id] = &sample
+		sampleMap[sample.ID] = &sample
 	}
 
 	// add sample metadata to samples
@@ -785,7 +785,7 @@ func (gdb *GexDB) Samples() ([]*Sample, error) {
 	for rows.Next() {
 		var m NamedValue
 
-		err := rows.Scan(&sampleId, &m.Id, &m.PublicId, &m.Name, &m.Value, &m.Color)
+		err := rows.Scan(&sampleId, &m.ID, &m.PublicID, &m.Name, &m.Value, &m.Color)
 
 		if err != nil {
 			return nil, err
@@ -807,8 +807,8 @@ func (gdb *GexDB) ExprType(id string) (*db.Entity, error) {
 	var ret db.Entity
 
 	err = gdb.db.QueryRow(ExprTypeSQL, sql.Named("id", id)).Scan(
-		&ret.Id,
-		&ret.PublicId,
+		&ret.ID,
+		&ret.PublicID,
 		&ret.Name)
 
 	if err != nil {
@@ -917,11 +917,11 @@ func (gdb *GexDB) GenomeTechnology(datasetId string) (*db.Entity, *db.Entity, er
 	var technology db.Entity
 
 	err := gdb.db.QueryRow(GenomeTechnologySQL, sql.Named("id", datasetId)).Scan(
-		&genome.Id,
-		&genome.PublicId,
+		&genome.ID,
+		&genome.PublicID,
 		&genome.Name,
-		&technology.Id,
-		&technology.PublicId,
+		&technology.ID,
+		&technology.PublicID,
 		&technology.Name)
 
 	if err != nil {
@@ -989,13 +989,13 @@ func (gdb *GexDB) FindProbes(genome, technology *db.Entity, genes []string) ([]*
 	ret := make([]*Probe, 0, len(genes))
 
 	rows, err := gdb.db.Query(ProbesSQL,
-		sql.Named("genome", genome.Id), sql.Named("technology", technology.Id))
+		sql.Named("genome", genome.ID), sql.Named("technology", technology.ID))
 
 	if err != nil {
 		return nil, err
 	}
 
-	// /log.Debug().Msgf("query: %s, args: genome %s, technology %s", ProbesSQL, genome.Id, technology.Id)
+	// /log.Debug().Msgf("query: %s, args: genome %s, technology %s", ProbesSQL, genome.ID, technology.ID)
 
 	defer rows.Close()
 
@@ -1006,12 +1006,12 @@ func (gdb *GexDB) FindProbes(genome, technology *db.Entity, genes []string) ([]*
 		gene := GexGene{}
 
 		err := rows.Scan(
-			&probe.Id,
-			&probe.PublicId,
+			&probe.ID,
+			&probe.PublicID,
 			&probe.Name,
 			&probe.GeneSymbol,
-			&gene.Id,
-			&gene.PublicId,
+			&gene.ID,
+			&gene.PublicID,
 			&gene.Source,
 			&gene.GeneId,
 			&gene.GeneSymbol,
@@ -1024,7 +1024,7 @@ func (gdb *GexDB) FindProbes(genome, technology *db.Entity, genes []string) ([]*
 			return nil, err
 		}
 
-		if gene.Id != -1 {
+		if gene.ID != -1 {
 			probe.Gene = &gene
 		}
 
@@ -1143,8 +1143,8 @@ func (gdb *GexDB) Expression(datasetId string,
 	for _, probe := range probes {
 		namedArgs := []any{
 			sql.Named("dataset", datasetId),
-			sql.Named("probe", probe.Id),
-			sql.Named("type", exprType.Id)}
+			sql.Named("probe", probe.ID),
+			sql.Named("type", exprType.ID)}
 
 		query, err := sqlite.MakePermissionsSql(ExprSQL, isAdmin, permissions, &namedArgs)
 		if err != nil {
