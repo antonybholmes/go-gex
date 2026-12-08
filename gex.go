@@ -25,7 +25,7 @@ type (
 		Refseq     string `json:"refseq,omitempty"`
 		Ncbi       string `json:"ncbi,omitempty"`
 		Source     string `json:"source,omitempty"` // e.g. HUGO or MGI
-		db.IDEntity
+		db.PublicIDEntity
 	}
 
 	Probe struct {
