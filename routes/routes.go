@@ -9,6 +9,7 @@ import (
 	"github.com/antonybholmes/go-users/middleware"
 	"github.com/antonybholmes/go-users/token"
 	"github.com/antonybholmes/go-web"
+	webquery "github.com/antonybholmes/go-web/query"
 	"github.com/gin-gonic/gin"
 )
 
@@ -99,7 +100,13 @@ func ExpressionRoute(c *gin.Context) {
 	middleware.JwtUserWithPermissionsRoute(c, func(c *gin.Context, isAdmin bool, user *token.AuthUserJwtClaims) {
 		//genome := c.Query("genome")
 		//technology := c.Query("technology")
-		t := c.Param("type")
+
+		t, err := webquery.LowerCaseParam(c, "type")
+
+		if err != nil {
+			c.Error(err)
+			return
+		}
 
 		params, err := parseParamsFromPost(c)
 

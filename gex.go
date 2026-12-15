@@ -265,7 +265,7 @@ const (
 		FROM expression_types e
 		WHERE
 			e.public_id = :id
-			OR LOWER(e.name) = :id
+			OR LOWER(e.name) = LOWER(:id)
 		LIMIT 1`
 
 	// GeneSQL = `SELECT
