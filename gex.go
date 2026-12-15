@@ -265,7 +265,7 @@ const (
 		FROM expression_types e
 		WHERE
 			e.public_id = :id
-			OR LOWER(e.name) = LOWER(:id)
+			OR LOWER(e.name) = LOWER(:name)
 		LIMIT 1`
 
 	// GeneSQL = `SELECT
@@ -799,14 +799,12 @@ func (gdb *GexDB) Samples() ([]*Sample, error) {
 
 func (gdb *GexDB) ExprType(id string) (*db.Entity, error) {
 
-	uuid, err := webquery.ValidateUUID(id)
-	if err != nil {
-		return nil, err
-	}
+	// We will ignore the error if the id is not a valid UUID and fall back to matching by name.
+	uuid, _ := webquery.ValidateUUID(id)
 
 	var ret db.Entity
 
-	err = gdb.db.QueryRow(ExprTypeSQL, sql.Named("id", uuid)).Scan(
+	err := gdb.db.QueryRow(ExprTypeSQL, sql.Named("id", uuid), sql.Named("name", id)).Scan(
 		&ret.ID,
 		&ret.PublicID,
 		&ret.Name)

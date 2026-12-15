@@ -115,6 +115,8 @@ func ExpressionRoute(c *gin.Context) {
 			return
 		}
 
+		log.Debug().Msgf("expression search: type=%s, datasets=%v, genes=%v", t, params.Datasets, params.Genes)
+
 		// we enforce the expr type so that if multiple datasets are provided
 		// they must all be of the same type so that we do not
 		// mix microarray and rna-seq searches together for example
