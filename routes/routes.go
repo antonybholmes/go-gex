@@ -6,8 +6,8 @@ import (
 	"github.com/antonybholmes/go-gex"
 	"github.com/antonybholmes/go-gex/gexdb"
 	"github.com/antonybholmes/go-sys/log"
+	"github.com/antonybholmes/go-users"
 	"github.com/antonybholmes/go-users/middleware"
-	"github.com/antonybholmes/go-users/token"
 	"github.com/antonybholmes/go-web"
 	webquery "github.com/antonybholmes/go-web/query"
 	"github.com/gin-gonic/gin"
@@ -80,7 +80,7 @@ func TechnologiesRoute(c *gin.Context) {
 // }
 
 func DatasetsRoute(c *gin.Context) {
-	middleware.JwtUserWithPermissionsRoute(c, func(c *gin.Context, isAdmin bool, user *token.AuthUserJwtClaims) {
+	middleware.JwtUserWithPermissionsRoute(c, func(c *gin.Context, isAdmin bool, user *users.AuthUserJWTClaims) {
 
 		genome := c.Query("genome")
 		technology := c.Query("technology")
@@ -97,7 +97,7 @@ func DatasetsRoute(c *gin.Context) {
 }
 
 func ExpressionRoute(c *gin.Context) {
-	middleware.JwtUserWithPermissionsRoute(c, func(c *gin.Context, isAdmin bool, user *token.AuthUserJwtClaims) {
+	middleware.JwtUserWithPermissionsRoute(c, func(c *gin.Context, isAdmin bool, user *users.AuthUserJWTClaims) {
 		//genome := c.Query("genome")
 		//technology := c.Query("technology")
 
