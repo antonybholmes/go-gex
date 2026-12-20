@@ -80,7 +80,7 @@ func TechnologiesRoute(c *gin.Context) {
 // }
 
 func DatasetsRoute(c *gin.Context) {
-	middleware.JwtUserWithPermissionsRoute(c, func(c *gin.Context, isAdmin bool, user *users.AuthUserJWTClaims) {
+	middleware.JWTUserWithPermissionsRoute(c, func(c *gin.Context, isAdmin bool, user *users.AuthUserJWTClaims) {
 
 		genome := c.Query("genome")
 		technology := c.Query("technology")
@@ -97,7 +97,7 @@ func DatasetsRoute(c *gin.Context) {
 }
 
 func ExpressionRoute(c *gin.Context) {
-	middleware.JwtUserWithPermissionsRoute(c, func(c *gin.Context, isAdmin bool, user *users.AuthUserJWTClaims) {
+	middleware.JWTUserWithPermissionsRoute(c, func(c *gin.Context, isAdmin bool, user *users.AuthUserJWTClaims) {
 		//genome := c.Query("genome")
 		//technology := c.Query("technology")
 
