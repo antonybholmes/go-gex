@@ -13,7 +13,6 @@ import (
 	"github.com/antonybholmes/go-sys/collections"
 	"github.com/antonybholmes/go-sys/db"
 	"github.com/antonybholmes/go-sys/log"
-	"github.com/antonybholmes/go-web"
 	"github.com/antonybholmes/go-web/auth/sqlite"
 	webquery "github.com/antonybholmes/go-web/query"
 )
@@ -558,7 +557,7 @@ func (gdb *GexDB) Technologies() ([]*db.Entity, error) {
 
 func (gdb *GexDB) Datasets(genome string,
 	technology string,
-	permissions []web.Permission,
+	permissions []string,
 	isAdmin bool) ([]*Dataset, error) {
 
 	genome, err := webquery.ValidateLowerCaseValue(genome)
@@ -675,7 +674,7 @@ func (gdb *GexDB) Datasets(genome string,
 }
 
 // used for search results where only basic dataset info is needed
-func (gdb *GexDB) BasicDataset(datasetId string, permissions []web.Permission, isAdmin bool) (*db.Entity, error) {
+func (gdb *GexDB) BasicDataset(datasetId string, permissions []string, isAdmin bool) (*db.Entity, error) {
 
 	namedArgs := []any{sql.Named("id", datasetId)}
 
@@ -1112,7 +1111,7 @@ func (gdb *GexDB) Expression(datasetId string,
 	exprType *db.Entity,
 	probes []*Probe,
 	isAdmin bool,
-	permissions []web.Permission) (*SearchResults, error) {
+	permissions []string) (*SearchResults, error) {
 
 	//exprType, err := gdb.ExprType(exprTypeId)
 
