@@ -98,8 +98,6 @@ func DatasetsRoute(c *gin.Context) {
 
 func ExpressionRoute(c *gin.Context) {
 	middleware.JWTUserWithPermissionsRoute(c, func(c *gin.Context, user *users.AuthUserJWTClaims, isAdmin bool) {
-		//genome := c.Query("genome")
-		//technology := c.Query("technology")
 
 		t, err := webquery.LowerCaseParam(c, "type")
 
@@ -164,35 +162,6 @@ func ExpressionRoute(c *gin.Context) {
 
 			results = append(results, ret)
 		}
-
-		// at a minimum the dataset id will contain the technology
-		// we can use this to determine which search function to call
-		// e.g. "FindMicroarrayValues" or "FindSeqValues", other
-		// info could be added later
-		// if params.ExprType == "Microarray" {
-		// 	// microarray
-		// 	for _, datasetId := range params.Datasets {
-		// 		ret, err := gexdb.FindMicroarrayValues(datasetId, params.ExprType, params.Genes, isAdmin, user.Permissions)
-
-		// 		if err != nil {
-		// 			c.Error(err)
-		// 			return
-		// 		}
-
-		// 		results = append(results, ret)
-		// 	}
-		// } else {
-		// 	for _, datasetId := range params.Datasets {
-		// 		ret, err := gexdb.FindSeqValues(datasetId, params.ExprType, params.Genes, isAdmin, user.Permissions)
-
-		// 		if err != nil {
-		// 			c.Error(err)
-		// 			return
-		// 		}
-
-		// 		results = append(results, ret)
-		// 	}
-		// }
 
 		web.MakeDataResp(c, "", results)
 	})

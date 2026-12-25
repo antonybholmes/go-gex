@@ -19,9 +19,9 @@ import (
 )
 
 type (
-	DB struct {
-		conn *sql.DB
-		dir  string
+	GexDB struct {
+		db  *sql.DB
+		dir string
 	}
 )
 
@@ -315,26 +315,26 @@ const (
 )
 
 var (
-	instance *DB
+	instance *GexDB
 	once     sync.Once
 )
 
 func Init(path string) {
 	once.Do(func() {
-		instance = &DB{conn: sys.Must(sql.Open(db.Sqlite3DB, path+db.SqliteDSN)), dir: path}
+		instance = &GexDB{db: sys.Must(sql.Open(db.Sqlite3DB, path+db.SqliteDSN)), dir: path}
 	})
 
 }
 
 func Close() error {
-	return instance.conn.Close()
+	return instance.db.Close()
 }
 
 func Genomes() ([]*db.Entity, error) {
 
 	genomes := make([]*db.Entity, 0, 10)
 
-	rows, err := instance.conn.Query(GenomesSql)
+	rows, err := instance.db.Query(GenomesSql)
 
 	if err != nil {
 		return nil, err
@@ -345,12 +345,10 @@ func Genomes() ([]*db.Entity, error) {
 	for rows.Next() {
 		var genome db.Entity
 
-		err := rows.Scan(
+		if err := rows.Scan(
 			&genome.ID,
 			&genome.PublicID,
-			&genome.Name)
-
-		if err != nil {
+			&genome.Name); err != nil {
 			return nil, err
 		}
 
@@ -368,7 +366,7 @@ func Technologies() ([]*db.Entity, error) {
 
 	technologies := make([]*db.Entity, 0, 10)
 
-	rows, err := instance.conn.Query(TechnologiesSQL)
+	rows, err := instance.db.Query(TechnologiesSQL)
 
 	if err != nil {
 		return nil, err
@@ -379,12 +377,10 @@ func Technologies() ([]*db.Entity, error) {
 	for rows.Next() {
 		var technology db.Entity
 
-		err := rows.Scan(
+		if err := rows.Scan(
 			&technology.ID,
 			&technology.PublicID,
-			&technology.Name)
-
-		if err != nil {
+			&technology.Name); err != nil {
 			return nil, err
 		}
 
@@ -485,14 +481,12 @@ func Datasets(genome string,
 	namedArgs := []any{sql.Named("genome", genome),
 		sql.Named("technology", technology)}
 
-	//log.Debug().Msgf("Query: %s, Args: %v", DatasetsSQL, namedArgs)
-
 	query, err := sqlite.MakePermissionsSql(DatasetsSQL, isAdmin, permissions, &namedArgs)
 	if err != nil {
 		return nil, err
 	}
 
-	rows, err := instance.conn.Query(query, namedArgs...)
+	rows, err := instance.db.Query(query, namedArgs...)
 
 	if err != nil {
 		return nil, err
@@ -516,7 +510,7 @@ func Datasets(genome string,
 		//dataset.Technology = &db.Entity{}
 		//dataset.Samples = make([]*gex.Sample, 0, 10)
 
-		err := rows.Scan(
+		if err := rows.Scan(
 			&dataset.ID,
 			&dataset.PublicID,
 			&dataset.Name,
@@ -533,9 +527,7 @@ func Datasets(genome string,
 			&sample.Name,
 			&metadata.Name,
 			&metadata.Value,
-			&metadata.Color)
-
-		if err != nil {
+			&metadata.Color); err != nil {
 			return nil, err
 		}
 
@@ -567,14 +559,12 @@ func Datasets(genome string,
 			return nil, err
 		}
 
-		rows, err = instance.conn.Query(ExprTypesSQL, sql.Named("id", dataset.ID))
+		rows, err = instance.db.Query(ExprTypesSQL, sql.Named("id", dataset.ID))
 
 		for rows.Next() {
 			var exprType db.Entity
 
-			err := rows.Scan(&exprType.ID, &exprType.PublicID, &exprType.Name)
-
-			if err != nil {
+			if err := rows.Scan(&exprType.ID, &exprType.PublicID, &exprType.Name); err != nil {
 				return nil, err
 			}
 
@@ -597,12 +587,10 @@ func BasicDataset(datasetId string, permissions []string, isAdmin bool) (*db.Ent
 
 	var ret db.Entity
 
-	err = instance.conn.QueryRow(query, namedArgs...).Scan(
+	if err = instance.db.QueryRow(query, namedArgs...).Scan(
 		&ret.ID,
 		&ret.PublicID,
-		&ret.Name)
-
-	if err != nil {
+		&ret.Name); err != nil {
 		return nil, err
 	}
 
@@ -611,7 +599,7 @@ func BasicDataset(datasetId string, permissions []string, isAdmin bool) (*db.Ent
 
 func Metadata() ([]*gex.NamedValue, error) {
 
-	rows, err := instance.conn.Query(MetadataSQL)
+	rows, err := instance.db.Query(MetadataSQL)
 
 	if err != nil {
 		return nil, err
@@ -624,14 +612,12 @@ func Metadata() ([]*gex.NamedValue, error) {
 	for rows.Next() {
 		var m gex.NamedValue
 
-		err := rows.Scan(
+		if err := rows.Scan(
 			&m.ID,
 			&m.PublicID,
 			&m.Name,
 			&m.Value,
-			&m.Color)
-
-		if err != nil {
+			&m.Color); err != nil {
 			return nil, err
 		}
 
@@ -647,7 +633,7 @@ func Metadata() ([]*gex.NamedValue, error) {
 
 func Samples() ([]*gex.Sample, error) {
 
-	rows, err := instance.conn.Query(SamplesSQL)
+	rows, err := instance.db.Query(SamplesSQL)
 
 	if err != nil {
 		return nil, err
@@ -661,12 +647,9 @@ func Samples() ([]*gex.Sample, error) {
 	for rows.Next() {
 		var sample gex.Sample
 
-		err := rows.Scan(
+		if err := rows.Scan(
 			&sample.ID,
-			&sample.Name)
-
-		if err != nil {
-
+			&sample.Name); err != nil {
 			return nil, err
 		}
 
@@ -682,7 +665,7 @@ func Samples() ([]*gex.Sample, error) {
 
 	// add sample metadata to samples
 
-	rows, err = instance.conn.Query(SampleMetadataSQL)
+	rows, err = instance.db.Query(SampleMetadataSQL)
 
 	if err != nil {
 		return nil, err
@@ -695,9 +678,7 @@ func Samples() ([]*gex.Sample, error) {
 	for rows.Next() {
 		var m gex.NamedValue
 
-		err := rows.Scan(&sampleId, &m.ID, &m.PublicID, &m.Name, &m.Value, &m.Color)
-
-		if err != nil {
+		if err := rows.Scan(&sampleId, &m.ID, &m.PublicID, &m.Name, &m.Value, &m.Color); err != nil {
 			return nil, err
 		}
 
@@ -714,125 +695,31 @@ func ExprType(id string) (*db.Entity, error) {
 
 	var ret db.Entity
 
-	err := instance.conn.QueryRow(ExprTypeSQL, sql.Named("id", uuid), sql.Named("name", id)).Scan(
+	if err := instance.db.QueryRow(ExprTypeSQL,
+		sql.Named("id", uuid),
+		sql.Named("name", id)).Scan(
 		&ret.ID,
 		&ret.PublicID,
-		&ret.Name)
-
-	if err != nil {
+		&ret.Name); err != nil {
 		return nil, err
 	}
 
 	return &ret, nil
 }
 
-// func  DatasetCacheFromId(datasetId string) (*DatasetDB, error) {
-
-// 	var id string
-// 	var path string
-
-// 	err := instance.conn.QueryRow(DatasetFromIdSQL, sql.Named("id", datasetId)).Scan(
-// 		&id,
-// 		&path)
-
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	datasetCache := NewDatasetDB(gdb.dir, path)
-
-// 	return datasetCache, nil
-// }
-
-// func  ExprTypes(datasetIds []string, isAdmin bool, permissions []string) ([]*db.Entity, error) {
-
-// 	namedArgs := []any{}
-
-// 	query := sqlite.MakePermissionsSql(ExprTypesSQL, isAdmin, permissions, &namedArgs)
-
-// 	query = MakeInDatasetsSql(query, datasetIds, &namedArgs)
-
-// 	allExprTypes := make(map[string]*db.Entity)
-
-// 	rows, err := instance.conn.Query(query, namedArgs...)
-
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	defer rows.Close()
-
-// 	for rows.Next() {
-// 		var exprType db.Entity
-
-// 		err := rows.Scan(
-// 			&exprType.PublicId,
-// 			&exprType.Name)
-
-// 		if err != nil {
-// 			return nil, err
-// 		}
-
-// 		if _, exists := allExprTypes[exprType.PublicId]; !exists {
-// 			allExprTypes[exprType.PublicId] = &exprType
-// 		}
-// 	}
-
-// 	ret := make([]*db.Entity, 0, len(datasetIds))
-
-// 	for _, exprType := range allExprTypes {
-// 		ret = append(ret, exprType)
-// 	}
-
-// 	sort.Slice(ret, func(i, j int) bool {
-// 		return ret[i].Name < ret[j].Name
-// 	})
-
-// 	return ret, nil
-// }
-
-// func  FindGenes(genes []string) ([]*GexGene, error) {
-
-// 	ret := make([]*GexGene, 0, len(genes))
-
-// 	for _, g := range genes {
-// 		var gene GexGene
-// 		err := instance.conn.QueryRow(GeneSQL, sql.Named("id", g)).Scan(
-// 			&gene.PublicId,
-// 			&gene.Ensembl,
-// 			&gene.Refseq,
-// 			&gene.Ncbi,
-// 			&gene.Name)
-
-// 		if err != nil {
-// 			// log that we couldn't find a gene, but continue
-// 			// anyway to find as many as possible
-// 			log.Error().Msgf("gene not found: %s: %v", g, err)
-
-// 			//return nil, err
-// 			continue
-// 		}
-
-// 		ret = append(ret, &gene)
-// 	}
-
-// 	return ret, nil
-// }
-
 func GenomeTechnology(datasetId string) (*db.Entity, *db.Entity, error) {
 
 	var genome db.Entity
 	var technology db.Entity
 
-	err := instance.conn.QueryRow(GenomeTechnologySQL, sql.Named("id", datasetId)).Scan(
+	if err := instance.db.QueryRow(GenomeTechnologySQL,
+		sql.Named("id", datasetId)).Scan(
 		&genome.ID,
 		&genome.PublicID,
 		&genome.Name,
 		&technology.ID,
 		&technology.PublicID,
-		&technology.Name)
-
-	if err != nil {
+		&technology.Name); err != nil {
 		return nil, nil, err
 	}
 
@@ -843,7 +730,7 @@ func FindProbes(genome, technology *db.Entity, genes []string) ([]*gex.Probe, er
 
 	// use a transaction to insert gene ids into a temp table
 
-	tx, err := instance.conn.BeginTx(context.Background(), &sql.TxOptions{
+	tx, err := instance.db.BeginTx(context.Background(), &sql.TxOptions{
 		ReadOnly: false,
 	})
 
@@ -853,14 +740,11 @@ func FindProbes(genome, technology *db.Entity, genes []string) ([]*gex.Probe, er
 
 	defer tx.Rollback()
 
-	_, err = tx.Exec(CreateIdTableSQL)
-
-	if err != nil {
+	if _, err = tx.Exec(CreateIdTableSQL); err != nil {
 		return nil, err
 	}
 
-	_, err = tx.Exec(`DELETE FROM ids`)
-	if err != nil {
+	if _, err = tx.Exec(`DELETE FROM ids`); err != nil {
 		return nil, err
 	}
 
@@ -896,7 +780,7 @@ func FindProbes(genome, technology *db.Entity, genes []string) ([]*gex.Probe, er
 
 	ret := make([]*gex.Probe, 0, len(genes))
 
-	rows, err := instance.conn.Query(ProbesSQL,
+	rows, err := instance.db.Query(ProbesSQL,
 		sql.Named("genome", genome.ID), sql.Named("technology", technology.ID))
 
 	if err != nil {
@@ -913,7 +797,7 @@ func FindProbes(genome, technology *db.Entity, genes []string) ([]*gex.Probe, er
 		// init the gene
 		gene := gex.GexGene{}
 
-		err := rows.Scan(
+		if err := rows.Scan(
 			&probe.ID,
 			&probe.PublicID,
 			&probe.Name,
@@ -926,9 +810,7 @@ func FindProbes(genome, technology *db.Entity, genes []string) ([]*gex.Probe, er
 			&gene.Ensembl,
 			&gene.Refseq,
 			&gene.Ncbi,
-		)
-
-		if err != nil {
+		); err != nil {
 			return nil, err
 		}
 
@@ -946,92 +828,12 @@ func FindProbes(genome, technology *db.Entity, genes []string) ([]*gex.Probe, er
 	return ret, nil
 }
 
-// func  FindProbes(genes []string) ([]*Idtype, error) {
-
-// 	ret := make([]*Idtype, 0, len(genes))
-
-// 	patternsSql, args := MakeOrderdPatternsClause(genes)
-
-// 	query := strings.Replace(ProbeIdsSQL, "<<PATTERNS>>", patternsSql, 1)
-
-// 	rows, err := instance.conn.Query(query, args...)
-
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	defer rows.Close()
-
-// 	for rows.Next() {
-// 		var probe Idtype
-// 		err := rows.Scan(&probe.Id, &probe.PublicId, &probe.Name)
-
-// 		if err != nil {
-// 			return nil, err
-// 		}
-
-// 		ret = append(ret, &probe)
-// 	}
-
-// 	return ret, nil
-// }
-
-// func  FindSeqValues(datasetId string,
-// 	exprType *ExprType,
-// 	geneIds []string) (*SearchResults, error) {
-
-// 	dsdb, err := gdb.DatasetCacheFromId(datasetId)
-
-// 	if err != nil {
-// 		log.Error().Msgf("error finding dataset cache from id %s: %v", datasetId, err)
-// 		return nil, err
-// 	}
-
-// 	defer dsdb.Close()
-
-// 	res, err := dsdb.FindSeqValues(exprType, geneIds)
-
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	return res, nil
-// }
-
-// func  FindMicroarrayValues(datasetId string,
-// 	geneIds []string) (*SearchResults, error) {
-
-// 	dsdb, err := gdb.DatasetCacheFromId(datasetId)
-
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	defer dsdb.Close()
-
-// 	res, err := dsdb.FindMicroarrayValues(geneIds)
-
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	return res, nil
-// }
-
 // using binary blobs for Probes values
 func Expression(datasetId string,
 	exprType *db.Entity,
 	probes []*gex.Probe,
 	isAdmin bool,
 	permissions []string) (*gex.SearchResults, error) {
-
-	//exprType, err := gdb.ExprType(exprTypeId)
-
-	//if err != nil {
-	//	return nil, err
-	//}
-
-	//probeIds, err := gdb.FindProbes(genes)
 
 	dataset, err := BasicDataset(datasetId, permissions, isAdmin)
 
@@ -1059,12 +861,10 @@ func Expression(datasetId string,
 			return nil, err
 		}
 
-		err = instance.conn.QueryRow(query, namedArgs...).Scan(
+		if err = instance.db.QueryRow(query, namedArgs...).Scan(
 			&url,
 			&offset,
-			&length)
-
-		if err != nil {
+			&length); err != nil {
 			return nil, err
 		}
 
@@ -1089,21 +889,6 @@ func Expression(datasetId string,
 	return &ret, nil
 }
 
-// func  FindSeqValues(dataset string,
-// 	exprTypeId string,
-// 	genes []string,
-// 	isAdmin bool,
-// 	permissions []string) (*SearchResults, error) {
-
-// 	probes, err := gdb.FindProbes(genes)
-
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	return gdb.Probes(dataset, exprTypeId, probes, isAdmin, permissions)
-// }
-
 // read a binary file containing float32 values with a given offset and count
 // and return the probe id and a float array of the sample values
 func readGeneBlock(path string, offset int64, l int) (uint32, []float32, error) {
@@ -1125,9 +910,7 @@ func readGeneBlock(path string, offset int64, l int) (uint32, []float32, error) 
 
 	var probeId uint32
 
-	err = binary.Read(f, binary.LittleEndian, &probeId)
-
-	if err != nil {
+	if err = binary.Read(f, binary.LittleEndian, &probeId); err != nil {
 		return 0, nil, err
 	}
 
@@ -1135,38 +918,12 @@ func readGeneBlock(path string, offset int64, l int) (uint32, []float32, error) 
 	data := make([]float32, l)
 
 	// Read the data into the slice
-	err = binary.Read(f, binary.LittleEndian, &data)
-
-	if err != nil {
+	if err = binary.Read(f, binary.LittleEndian, &data); err != nil {
 		return 0, nil, err
 	}
 
 	return probeId, data, nil
 }
-
-// func read(f *os.File, offset int, length int) ([]byte, error) {
-// 	buf := make([]byte, length)
-// 	_, err := f.ReadAt(buf, int64(offset))
-// 	if err != nil {
-// 		return nil, err
-// 	}
-// 	return buf, nil
-// }
-
-// func  FindMicroarrayValues(dataset string,
-// 	exprTypeId string,
-// 	genes []string,
-// 	isAdmin bool,
-// 	permissions []string) (*SearchResults, error) {
-
-// 	probes, err := gdb.FindProbes(genes)
-
-// 	if err != nil {
-// 		return nil, err
-// 	}
-
-// 	return gdb.Expr(dataset, exprTypeId, probes, isAdmin, permissions)
-// }
 
 func MakeInDatasetsSql(query string, datasets []string, namedArgs *[]any) string {
 
@@ -1183,7 +940,6 @@ func MakeInDatasetsSql(query string, datasets []string, namedArgs *[]any) string
 	clause := "d.public_id IN (" + strings.Join(inPlaceholders, ",") + ")"
 
 	return strings.Replace(query, "<<DATASETS>>", clause, 1)
-
 }
 
 func MakeInProbesSql(query string, probes []int, namedArgs *[]any) string {
@@ -1201,35 +957,4 @@ func MakeInProbesSql(query string, probes []int, namedArgs *[]any) string {
 	clause := "e.probe_id IN (" + strings.Join(inPlaceholders, ",") + ")"
 
 	return strings.Replace(query, "<<PROBES>>", clause, 1)
-
 }
-
-// func MakeOrderedPatternsClause(query string, list []string) (string, []any) {
-// 	if len(list) == 0 {
-// 		return "", nil
-// 	}
-
-// 	parts := make([]string, len(list))
-// 	params := make([]any, 0, len(list)*2)
-
-// 	for i, s := range list {
-// 		s = web.FormatParam(s)
-// 		idx := i + 1
-// 		patternName := fmt.Sprintf("v%d", idx)
-// 		ordName := fmt.Sprintf("vo%d", idx)
-
-// 		// Build one row
-// 		parts[i] = fmt.Sprintf("(:%s, :%s)", patternName, ordName)
-
-// 		// Bind values
-// 		params = append(params,
-// 			sql.Named(patternName, s),
-// 			sql.Named(ordName, idx),
-// 		)
-// 	}
-
-// 	patternsSql := "(VALUES " + strings.Join(parts, ", ") + ") AS v(id, ord)"
-
-// 	return strings.Replace(query, "<<PATTERNS>>", patternsSql, 1), params
-
-// }
