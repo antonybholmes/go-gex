@@ -5,7 +5,7 @@ import (
 
 	"github.com/antonybholmes/go-gex"
 	"github.com/antonybholmes/go-gex/db"
-	"github.com/antonybholmes/go-sys/log"
+	"github.com/antonybholmes/go-sys/env"
 	"github.com/antonybholmes/go-users"
 	"github.com/antonybholmes/go-users/middleware"
 	"github.com/antonybholmes/go-web"
@@ -13,21 +13,21 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type GexParams struct {
-	//Genome     string   `json:"genome"`
-	//Technology string   `json:"technology"`
-	//ExprType   string   `json:"type"` // use pointer so we can check for nil
-	Genes    []string `json:"genes"`
-	Datasets []string `json:"datasets"`
-}
+type (
+	GexParams struct {
+		//Genome     string   `json:"genome"`
+		//Technology string   `json:"technology"`
+		//ExprType   string   `json:"type"` // use pointer so we can check for nil
+		Genes    []string `json:"genes"`
+		Datasets []string `json:"datasets"`
+	}
+)
 
 func parseParamsFromPost(c *gin.Context) (*GexParams, error) {
 
 	var params GexParams
 
-	err := c.Bind(&params)
-
-	if err != nil {
+	if err := c.Bind(&params); err != nil {
 		return nil, err
 	}
 
@@ -57,27 +57,6 @@ func TechnologiesRoute(c *gin.Context) {
 
 	web.MakeDataResp(c, "", technologies)
 }
-
-// func ExprTypesRoute(c *gin.Context) {
-// 	middleware.JwtUserWithPermissionsRoute(c, func(c *gin.Context, isAdmin bool, user *auth.AuthUserJwtClaims) {
-
-// 		params, err := parseParamsFromPost(c)
-
-// 		if err != nil {
-// 			c.Error(err)
-// 			return
-// 		}
-
-// 		exprTypes, err := gexdb.ExprTypes(params.Datasets, isAdmin, user.Permissions)
-
-// 		if err != nil {
-// 			c.Error(err)
-// 			return
-// 		}
-
-// 		web.MakeDataResp(c, "", exprTypes)
-// 	})
-// }
 
 func DatasetsRoute(c *gin.Context) {
 	middleware.JWTUserWithPermissionsRoute(c, func(c *gin.Context, user *users.AuthUserJWTClaims, isAdmin bool) {
@@ -113,7 +92,7 @@ func ExpressionRoute(c *gin.Context) {
 			return
 		}
 
-		log.Debug().Msgf("expression search: type=%s, datasets=%v, genes=%v", t, params.Datasets, params.Genes)
+		env.Debug().Msgf("expression search: type=%s, datasets=%v, genes=%v", t, params.Datasets, params.Genes)
 
 		// we enforce the expr type so that if multiple datasets are provided
 		// they must all be of the same type so that we do not
@@ -137,7 +116,7 @@ func ExpressionRoute(c *gin.Context) {
 		genome, technology, err := db.GenomeTechnology(params.Datasets[0])
 
 		if err != nil {
-			log.Debug().Msgf("not able to determine genome/technology from dataset: %v", err)
+			env.Debug().Msgf("not able to determine genome/technology from dataset: %v", err)
 			web.BadReqResp(c, errors.New("invalid geneome/technology"))
 			return
 		}
@@ -156,7 +135,7 @@ func ExpressionRoute(c *gin.Context) {
 
 			// if there is an error accessing a dataset, we skip it and continue with the others
 			if err != nil {
-				log.Debug().Msgf("not able to access dataset: %s %v", datasetId, err)
+				env.Debug().Msgf("not able to access dataset: %s %v", datasetId, err)
 				continue
 			}
 
