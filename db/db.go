@@ -14,6 +14,7 @@ import (
 	"github.com/antonybholmes/go-sys"
 	"github.com/antonybholmes/go-sys/collections"
 	"github.com/antonybholmes/go-sys/db"
+	"github.com/antonybholmes/go-users"
 	"github.com/antonybholmes/go-web/auth/sqlite"
 	webquery "github.com/antonybholmes/go-web/query"
 )
@@ -465,8 +466,7 @@ func Technologies() ([]*db.Entity, error) {
 
 func Datasets(genome string,
 	technology string,
-	permissions []string,
-	isAdmin bool) ([]*gex.Dataset, error) {
+	user *users.User) ([]*gex.Dataset, error) {
 
 	genome, err := webquery.ValidateLowerCaseValue(genome)
 	if err != nil {
@@ -481,7 +481,10 @@ func Datasets(genome string,
 	namedArgs := []any{sql.Named("genome", genome),
 		sql.Named("technology", technology)}
 
-	query, err := sqlite.MakePermissionsSql(DatasetsSQL, isAdmin, permissions, &namedArgs)
+	isAdmin := users.UserIsAdmin(user.AccessControl)
+	permissions := users.UserPermissions(user.AccessControl)
+
+	query, err := sqlite.MakePermissionsSql(DatasetsSQL, permissions, isAdmin, &namedArgs)
 	if err != nil {
 		return nil, err
 	}
@@ -554,7 +557,7 @@ func Datasets(genome string,
 	for _, dataset := range datasets {
 		dataset.ExprTypes = make([]*db.Entity, 0, 5)
 
-		query, err = sqlite.MakePermissionsSql(ExprTypesSQL, isAdmin, permissions, &namedArgs)
+		query, err = sqlite.MakePermissionsSql(ExprTypesSQL, permissions, isAdmin, &namedArgs)
 		if err != nil {
 			return nil, err
 		}
@@ -580,7 +583,7 @@ func BasicDataset(datasetId string, permissions []string, isAdmin bool) (*db.Ent
 
 	namedArgs := []any{sql.Named("id", datasetId)}
 
-	query, err := sqlite.MakePermissionsSql(BasicDatasetSQL, isAdmin, permissions, &namedArgs)
+	query, err := sqlite.MakePermissionsSql(BasicDatasetSQL, permissions, isAdmin, &namedArgs)
 	if err != nil {
 		return nil, err
 	}
@@ -856,7 +859,7 @@ func Expression(datasetId string,
 			sql.Named("probe", probe.ID),
 			sql.Named("type", exprType.ID)}
 
-		query, err := sqlite.MakePermissionsSql(ExprSQL, isAdmin, permissions, &namedArgs)
+		query, err := sqlite.MakePermissionsSql(ExprSQL, permissions, isAdmin, &namedArgs)
 		if err != nil {
 			return nil, err
 		}

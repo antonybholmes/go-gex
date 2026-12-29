@@ -8,6 +8,7 @@ import (
 	"github.com/antonybholmes/go-sys/env"
 	"github.com/antonybholmes/go-users"
 	"github.com/antonybholmes/go-users/middleware"
+	"github.com/antonybholmes/go-users/session"
 	"github.com/antonybholmes/go-web"
 	webquery "github.com/antonybholmes/go-web/query"
 	"github.com/gin-gonic/gin"
@@ -59,20 +60,25 @@ func TechnologiesRoute(c *gin.Context) {
 }
 
 func DatasetsRoute(c *gin.Context) {
-	middleware.JWTUserWithPermissionsRoute(c, func(c *gin.Context, user *users.AuthUserJWTClaims, isAdmin bool) {
 
-		genome := c.Query("genome")
-		technology := c.Query("technology")
+	validator, err := session.NewValidator(c).LoadAuthUserFromToken().Ok()
+	if err != nil {
+		c.Error(err)
+		return
+	}
 
-		datasets, err := db.Datasets(genome, technology, user.Permissions, isAdmin)
+	genome := c.Query("genome")
+	technology := c.Query("technology")
 
-		if err != nil {
-			c.Error(err)
-			return
-		}
+	datasets, err := db.Datasets(genome, technology, validator.User)
 
-		web.MakeDataResp(c, "", datasets)
-	})
+	if err != nil {
+		c.Error(err)
+		return
+	}
+
+	web.MakeDataResp(c, "", datasets)
+
 }
 
 func ExpressionRoute(c *gin.Context) {
