@@ -835,8 +835,10 @@ func FindProbes(genome, technology *db.Entity, genes []string) ([]*gex.Probe, er
 func Expression(datasetId string,
 	exprType *db.Entity,
 	probes []*gex.Probe,
-	isAdmin bool,
-	permissions []string) (*gex.SearchResults, error) {
+	user *users.User) (*gex.SearchResults, error) {
+
+	isAdmin := users.UserIsAdmin(user.AccessControl)
+	permissions := users.UserPermissions(user.AccessControl)
 
 	dataset, err := BasicDataset(datasetId, permissions, isAdmin)
 

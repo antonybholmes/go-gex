@@ -6,8 +6,6 @@ import (
 	"github.com/antonybholmes/go-gex"
 	"github.com/antonybholmes/go-gex/db"
 	"github.com/antonybholmes/go-sys/env"
-	"github.com/antonybholmes/go-users"
-	"github.com/antonybholmes/go-users/middleware"
 	"github.com/antonybholmes/go-users/session"
 	"github.com/antonybholmes/go-web"
 	webquery "github.com/antonybholmes/go-web/query"
@@ -82,72 +80,76 @@ func DatasetsRoute(c *gin.Context) {
 }
 
 func ExpressionRoute(c *gin.Context) {
-	middleware.JWTUserWithPermissionsRoute(c, func(c *gin.Context, user *users.AuthUserJWTClaims, isAdmin bool) {
+	validator, err := session.NewValidator(c).LoadAuthUserFromToken().Ok()
+	if err != nil {
+		c.Error(err)
+		return
+	}
 
-		t, err := webquery.LowerCaseParam(c, "type")
+	t, err := webquery.LowerCaseParam(c, "type")
 
+	if err != nil {
+		c.Error(err)
+		return
+	}
+
+	params, err := parseParamsFromPost(c)
+
+	if err != nil {
+		c.Error(err)
+		return
+	}
+
+	env.Debug().Msgf("expression search: type=%s, datasets=%v, genes=%v", t, params.Datasets, params.Genes)
+
+	// we enforce the expr type so that if multiple datasets are provided
+	// they must all be of the same type so that we do not
+	// mix microarray and rna-seq searches together for example
+	if t == "" {
+		web.BadReqResp(c, errors.New("expr type is required"))
+		return
+	}
+
+	results := make([]*gex.SearchResults, 0, len(params.Datasets))
+
+	// find the expression type desired
+	exprType, err := db.ExprType(t)
+
+	if err != nil {
+		web.BadReqResp(c, errors.New("invalid expr type"))
+		return
+	}
+
+	// determin genome and technology from first dataset
+	genome, technology, err := db.GenomeTechnology(params.Datasets[0])
+
+	if err != nil {
+		env.Debug().Msgf("not able to determine genome/technology from dataset: %v", err)
+		web.BadReqResp(c, errors.New("invalid geneome/technology"))
+		return
+	}
+
+	// match the genes to probes using either probe or gene ids
+	probes, err := db.FindProbes(genome, technology, params.Genes)
+
+	if err != nil {
+		web.BadReqResp(c, errors.New("invalid genes"))
+		return
+	}
+
+	// search each dataset and gene in order user specified
+	for _, datasetId := range params.Datasets {
+		ret, err := db.Expression(datasetId, exprType, probes, validator.User)
+
+		// if there is an error accessing a dataset, we skip it and continue with the others
 		if err != nil {
-			c.Error(err)
-			return
+			env.Debug().Msgf("not able to access dataset: %s %v", datasetId, err)
+			continue
 		}
 
-		params, err := parseParamsFromPost(c)
+		results = append(results, ret)
+	}
 
-		if err != nil {
-			c.Error(err)
-			return
-		}
+	web.MakeDataResp(c, "", results)
 
-		env.Debug().Msgf("expression search: type=%s, datasets=%v, genes=%v", t, params.Datasets, params.Genes)
-
-		// we enforce the expr type so that if multiple datasets are provided
-		// they must all be of the same type so that we do not
-		// mix microarray and rna-seq searches together for example
-		if t == "" {
-			web.BadReqResp(c, errors.New("expr type is required"))
-			return
-		}
-
-		results := make([]*gex.SearchResults, 0, len(params.Datasets))
-
-		// find the expression type desired
-		exprType, err := db.ExprType(t)
-
-		if err != nil {
-			web.BadReqResp(c, errors.New("invalid expr type"))
-			return
-		}
-
-		// determin genome and technology from first dataset
-		genome, technology, err := db.GenomeTechnology(params.Datasets[0])
-
-		if err != nil {
-			env.Debug().Msgf("not able to determine genome/technology from dataset: %v", err)
-			web.BadReqResp(c, errors.New("invalid geneome/technology"))
-			return
-		}
-
-		// match the genes to probes using either probe or gene ids
-		probes, err := db.FindProbes(genome, technology, params.Genes)
-
-		if err != nil {
-			web.BadReqResp(c, errors.New("invalid genes"))
-			return
-		}
-
-		// search each dataset and gene in order user specified
-		for _, datasetId := range params.Datasets {
-			ret, err := db.Expression(datasetId, exprType, probes, isAdmin, user.Permissions)
-
-			// if there is an error accessing a dataset, we skip it and continue with the others
-			if err != nil {
-				env.Debug().Msgf("not able to access dataset: %s %v", datasetId, err)
-				continue
-			}
-
-			results = append(results, ret)
-		}
-
-		web.MakeDataResp(c, "", results)
-	})
 }
