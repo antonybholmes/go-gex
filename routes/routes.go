@@ -34,7 +34,6 @@ func parseParamsFromPost(c *gin.Context) (*GexParams, error) {
 }
 
 func GenomesRoute(c *gin.Context) {
-
 	types, err := db.Genomes()
 
 	if err != nil {
@@ -46,7 +45,6 @@ func GenomesRoute(c *gin.Context) {
 }
 
 func TechnologiesRoute(c *gin.Context) {
-
 	technologies, err := db.Technologies() //gexdbcache.Technologies()
 
 	if err != nil {
@@ -58,7 +56,6 @@ func TechnologiesRoute(c *gin.Context) {
 }
 
 func DatasetsRoute(c *gin.Context) {
-
 	validator, err := session.NewValidator(c).LoadAuthUserFromToken().Ok()
 	if err != nil {
 		c.Error(err)
@@ -76,7 +73,6 @@ func DatasetsRoute(c *gin.Context) {
 	}
 
 	web.MakeDataResp(c, "", datasets)
-
 }
 
 func ExpressionRoute(c *gin.Context) {
@@ -87,14 +83,12 @@ func ExpressionRoute(c *gin.Context) {
 	}
 
 	t, err := webquery.LowerCaseParam(c, "type")
-
 	if err != nil {
 		c.Error(err)
 		return
 	}
 
 	params, err := parseParamsFromPost(c)
-
 	if err != nil {
 		c.Error(err)
 		return
@@ -122,7 +116,6 @@ func ExpressionRoute(c *gin.Context) {
 
 	// determin genome and technology from first dataset
 	genome, technology, err := db.GenomeTechnology(params.Datasets[0])
-
 	if err != nil {
 		env.Debug().Msgf("not able to determine genome/technology from dataset: %v", err)
 		web.BadReqResp(c, errors.New("invalid geneome/technology"))
@@ -131,7 +124,6 @@ func ExpressionRoute(c *gin.Context) {
 
 	// match the genes to probes using either probe or gene ids
 	probes, err := db.FindProbes(genome, technology, params.Genes)
-
 	if err != nil {
 		web.BadReqResp(c, errors.New("invalid genes"))
 		return
@@ -151,5 +143,4 @@ func ExpressionRoute(c *gin.Context) {
 	}
 
 	web.MakeDataResp(c, "", results)
-
 }
