@@ -14,9 +14,6 @@ import (
 
 type (
 	GexParams struct {
-		//Genome     string   `json:"genome"`
-		//Technology string   `json:"technology"`
-		//ExprType   string   `json:"type"` // use pointer so we can check for nil
 		Genes    []string `json:"genes"`
 		Datasets []string `json:"datasets"`
 	}
@@ -56,7 +53,7 @@ func TechnologiesRoute(c *gin.Context) {
 }
 
 func DatasetsRoute(c *gin.Context) {
-	validator, err := session.NewValidator(c).LoadAuthUserFromToken().Ok()
+	validator, err := session.NewValidator(c).LoadAuthUser().Ok()
 	if err != nil {
 		c.Error(err)
 		return
@@ -76,7 +73,7 @@ func DatasetsRoute(c *gin.Context) {
 }
 
 func ExpressionRoute(c *gin.Context) {
-	validator, err := session.NewValidator(c).LoadAuthUserFromToken().Ok()
+	validator, err := session.NewValidator(c).LoadAuthUser().Ok()
 	if err != nil {
 		c.Error(err)
 		return
