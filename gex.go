@@ -42,18 +42,18 @@ type (
 	// }
 
 	Dataset struct {
-		Genome     *db.Entity `json:"genome"`
-		Technology *db.Entity `json:"technology"`
-		db.Entity
+		Genome      *db.Entity   `json:"genome"`
+		Technology  *db.Entity   `json:"technology"`
 		Platform    string       `json:"platform,omitempty"`
 		Institution string       `json:"institution"`
 		Samples     []*Sample    `json:"samples,omitempty"`
 		ExprTypes   []*db.Entity `json:"exprTypes,omitempty"`
+		db.Entity
 	}
 
 	Sample struct {
-		db.Entity
 		Metadata []*NamedValue `json:"metadata"`
+		db.Entity
 	}
 
 	SearchResults struct {
